@@ -1,9 +1,13 @@
-package drawing;
+package drawing.ui;
+
+import drawing.Observer;
+import drawing.handlers.MouseMoveHandler;
+import drawing.handlers.SelectionHandler;
+import drawing.shapes.IShape;
 
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.shape.Shape;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -12,13 +16,16 @@ import java.util.List;
 
 /**
  * Created by lewandowski on 20/12/2020.
- * Sujet du patron Observer : prévient ses observateurs quand une forme est ajoutée ou supprimée.
+ * Sujet du patron Observer : prévient ses observateurs quand une forme est ajoutée ou supprimée,
+ * ou quand la sélection change (c'est le SelectionHandler qui le détecte, le DrawingPane ne fait que relayer).
  */
-public class DrawingPane extends Pane implements Iterable<Shape> {
+public class DrawingPane extends Pane implements Iterable<IShape> {
 
     private MouseMoveHandler mouseMoveHandler;
 
-    private ArrayList<Shape> shapes;
+    private SelectionHandler selectionHandler;
+
+    private List<IShape> shapes;
 
     private List<Observer> observers;
 
@@ -26,9 +33,11 @@ public class DrawingPane extends Pane implements Iterable<Shape> {
         clipChildren();
         shapes = new ArrayList<>();
         observers = new ArrayList<>();
+        selectionHandler = new SelectionHandler(this);
+        // le DrawingPane s'abonne à la sélection et relaie l'information à ses propres observateurs
+        selectionHandler.addObserver(this::notifyObservers);
         mouseMoveHandler = new MouseMoveHandler(this);
     }
-
 
     /**
      * Clips the children of this {@link Region} to its current size.
@@ -45,17 +54,26 @@ public class DrawingPane extends Pane implements Iterable<Shape> {
         });
     }
 
-    public void addShape(Shape shape) {
+    public void addShape(IShape shape) {
         shapes.add(shape);
-        this.getChildren().add(shape);
+        shape.addShapeToPane(this);
         notifyObservers();
     }
 
-    public void removeShape(Shape shape) {
+    public void removeShape(IShape shape) {
         if (shapes.remove(shape)) {
-            this.getChildren().remove(shape);
+            selectionHandler.forget(shape);
+            shape.removeShapeFromPane(this);
             notifyObservers();
         }
+    }
+
+    /**
+     * Formes actuellement sélectionnées (par le SelectionHandler).
+     * La liste retournée est en lecture seule : la sélection ne se modifie que par des clics.
+     */
+    public List<IShape> getSelection() {
+        return selectionHandler.getSelection();
     }
 
     /**
@@ -63,7 +81,7 @@ public class DrawingPane extends Pane implements Iterable<Shape> {
      * pour ajouter ou retirer une forme, il faut passer par addShape / removeShape.
      */
     @Override
-    public Iterator<Shape> iterator() {
+    public Iterator<IShape> iterator() {
         return Collections.unmodifiableList(shapes).iterator();
     }
 
@@ -75,7 +93,10 @@ public class DrawingPane extends Pane implements Iterable<Shape> {
     }
 
     public void clear() {
-        this.getChildren().removeAll(shapes);
+        selectionHandler.clearSelection();
+        for (IShape shape : shapes) {
+            shape.removeShapeFromPane(this);
+        }
         shapes.clear();
         notifyObservers();
     }

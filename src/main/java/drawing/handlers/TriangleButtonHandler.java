@@ -1,7 +1,10 @@
-package drawing;
+package drawing.handlers;
+
+import drawing.shapes.IShape;
+import drawing.ui.DrawingPane;
+import drawing.shapes.ShapeAdapter;
 
 import javafx.scene.shape.Polygon;
-import javafx.scene.shape.Shape;
 
 public class TriangleButtonHandler extends ShapeButtonHandler {
 
@@ -10,7 +13,7 @@ public class TriangleButtonHandler extends ShapeButtonHandler {
     }
 
     @Override
-    protected Shape createShape() {
+    protected IShape createShape() {
         double x = Math.min(originX, destinationX);
         double y = Math.min(originY, destinationY);
         double width = Math.abs(destinationX - originX);
@@ -20,6 +23,6 @@ public class TriangleButtonHandler extends ShapeButtonHandler {
                 x, y + height,
                 x + width, y + height);
         triangle.getStyleClass().add("triangle");
-        return triangle;
+        return new ShapeAdapter(triangle);
     }
 }

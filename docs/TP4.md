@@ -102,3 +102,15 @@ Alors, vous avez trouvé ?
 <br>
 
 [🔙 Retour](../README.md)
+
+## Mes réponses 
+
+### Prévenir les observateurs quand la sélectio change 
+
+Le `SelectionHandler` sait quand la sélection change c'est lui qui doit le signaler. Le `DrawingPane` n'a pas a surveiller la sélection car ce n'est pas sa responsabilité.
+
+La solution : 
+Le `SelectionHandler` devient lui aussi un sujet du patron Observer. Il prévient ses observateurs quand la sélection a changé.
+Le `DrawingPane` s'abonne auprès du `SelectionHandler` et relaie l'information à ses propres observateurs.
+La `StatusBar` n'observe que le `DrawingPane`.
+
